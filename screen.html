@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0a0e18">
+<title>Draft Room — Bid</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e18; --bg2:#121829; --panel:#161d31; --line:#26304a; --line2:#33405f;
+    --ink:#e8edf7; --dim:#9aa8c4; --faint:#5f6d8a;
+    --cyan:#00e5c7; --amber:#ffb545; --coral:#ff5470; --green:#39d98a; --violet:#a78bfa;
+    --sans:'Inter',system-ui,sans-serif; --cond:'Barlow Condensed',sans-serif; --mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+       min-height:100dvh; padding:14px; max-width:560px; margin:0 auto;}
+  h1{font-family:var(--cond); font-size:26px; font-weight:700; letter-spacing:.5px; margin:0 0 2px; text-transform:uppercase;}
+  .sub{font-family:var(--mono); font-size:11px; color:var(--faint); letter-spacing:1px; margin-bottom:14px;}
+  .card{background:var(--bg2); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px;}
+  label{display:block; font-family:var(--mono); font-size:10px; letter-spacing:1px; text-transform:uppercase; color:var(--faint); margin-bottom:6px;}
+  input,select{width:100%; background:var(--panel); border:1px solid var(--line2); border-radius:12px; color:var(--ink);
+        font-family:var(--sans); font-size:16px; padding:13px 14px; margin-bottom:12px;}
+  input:focus,select:focus{outline:none; border-color:var(--cyan);}
+  button{font-family:var(--sans); font-weight:700; font-size:16px; border:none; border-radius:12px; padding:14px; cursor:pointer; width:100%;}
+  .btn-primary{background:var(--cyan); color:#032b26;}
+  .btn-primary:active{transform:scale(.98);}
+  .btn-ghost{background:transparent; border:1px solid var(--line2); color:var(--dim);}
+  .btn-primary:disabled{opacity:.4;}
+  .teamgrid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .teamchip{background:var(--panel); border:1px solid var(--line2); border-radius:12px; padding:12px 10px; text-align:center; cursor:pointer; font-weight:600; font-size:14px;}
+  .teamchip.taken{opacity:.4; pointer-events:none;}
+  .teamchip.mine{border-color:var(--cyan); color:var(--cyan); background:rgba(0,229,199,.08);}
+  .teamchip small{display:block; font-family:var(--mono); font-size:9px; color:var(--faint); margin-top:3px;}
+  /* live lot */
+  .lot-pos{display:inline-block; font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:1px; padding:3px 9px; border-radius:20px; margin-bottom:8px;}
+  .pos-QB,.pos-WR{background:#f6e6a8; color:#5c4a00;} .pos-RB{background:#bfe3c6; color:#154a26;} .pos-TE{background:#cdb4e6; color:#3d2159;}
+  .lot-name{font-family:var(--cond); font-size:34px; font-weight:700; text-transform:uppercase; line-height:1; margin-bottom:10px;}
+  .bidnow{display:flex; align-items:baseline; gap:10px; margin-bottom:4px;}
+  .bidnow .amt{font-family:var(--mono); font-size:40px; font-weight:700; color:var(--cyan);}
+  .bidnow .by{font-size:14px; color:var(--dim);}
+  .clock{font-family:var(--mono); font-size:15px; font-weight:700; margin:10px 0;}
+  .clock.warn{color:var(--amber);} .clock.crit{color:var(--coral);}
+  .clockbar{height:8px; background:var(--panel); border-radius:6px; overflow:hidden; margin-bottom:14px;}
+  .clockbar span{display:block; height:100%; background:var(--cyan); transition:width .25s linear;}
+  .clockbar span.warn{background:var(--amber);} .clockbar span.crit{background:var(--coral);}
+  .bidrow{display:grep; display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:10px;}
+  .quickbid{background:var(--panel); border:1px solid var(--line2); color:var(--ink); font-family:var(--mono); font-weight:700; font-size:15px; padding:14px 6px;}
+  .quickbid:active{background:var(--cyan); color:#032b26;}
+  .myinfo{display:flex; justify-content:space-between; font-family:var(--mono); font-size:12px; color:var(--dim); margin-bottom:12px; padding:10px 12px; background:var(--panel); border-radius:10px;}
+  .myinfo b{color:var(--cyan);}
+  .msg{font-family:var(--mono); font-size:12px; padding:10px 12px; border-radius:10px; margin-bottom:12px; display:none;}
+  .msg.err{display:block; background:rgba(255,84,112,.12); color:var(--coral);}
+  .msg.ok{display:block; background:rgba(57,217,138,.12); color:var(--green);}
+  .high-banner{background:rgba(57,217,138,.14); color:var(--green); border:1px solid rgba(57,217,138,.3); border-radius:12px; padding:10px; text-align:center; font-weight:700; margin-bottom:12px; font-size:14px;}
+  .outbid-banner{background:rgba(255,84,112,.14); color:var(--coral); border:1px solid rgba(255,84,112,.3);}
+  .empty{color:var(--faint); text-align:center; padding:30px 10px; font-family:var(--mono); font-size:13px;}
+  .link{color:var(--faint); font-size:11px; text-align:center; margin-top:8px;}
+  .link a{color:var(--dim);}
+  .nom-hd{font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:1px; color:var(--cyan); text-transform:uppercase; margin-bottom:10px;}
+  #nomCard{border-color:var(--cyan); box-shadow:0 0 20px rgba(0,229,199,.14);}
+  .nom-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .nom-sug{margin:-6px 0 8px; max-height:190px; overflow-y:auto;}
+  .nom-sug .s{display:flex; justify-content:space-between; align-items:center; padding:9px 11px; background:var(--panel); border:1px solid var(--line2); border-radius:9px; margin-bottom:5px; cursor:pointer; font-size:14px;}
+  .nom-sug .s:active{border-color:var(--cyan);}
+  .nom-sug .s .r{font-family:var(--mono); font-size:10px; color:var(--faint);}
+  .nom-sug .s .v{font-family:var(--mono); font-weight:700; color:var(--cyan); font-size:13px;}
+  .nom-sug .s.custom{border-style:dashed;} .nom-sug .s.custom .v{color:var(--amber);}
+  .turnhint{font-family:var(--mono); font-size:11px; color:var(--faint); text-align:center; margin:8px 0; letter-spacing:.3px;}
+</style>
+</head>
+<body>
+  <h1>Draft Room</h1>
+  <div class="sub" id="statusline">connecting…</div>
+
+  <!-- JOIN -->
+  <div class="card" id="joinCard">
+    <label>Your name</label>
+    <input id="joinName" placeholder="e.g. Matt" maxlength="24" autocomplete="off">
+    <label>Pick your team</label>
+    <div class="teamgrid" id="teamGrid"></div>
+  </div>
+
+  <!-- BID -->
+  <div id="playCard" style="display:none;">
+    <div class="myinfo" id="myInfo"></div>
+    <div class="msg" id="msg"></div>
+    <div id="bannerSlot"></div>
+    <div class="card" id="nomCard" style="display:none;">
+      <div class="nom-hd">▸ YOUR NOMINATION — you're on the clock</div>
+      <label>Player name</label>
+      <input id="nomName" placeholder="Search or type any player…" autocomplete="off" spellcheck="false">
+      <div id="nomSug" class="nom-sug"></div>
+      <div class="nom-row">
+        <div><label>Position</label>
+          <select id="nomPos"><option>QB</option><option>RB</option><option>WR</option><option>TE</option></select></div>
+        <div><label>Opening $</label>
+          <input id="nomBid" type="number" inputmode="numeric" value="1" min="1"></div>
+      </div>
+      <button class="btn-primary" id="nomGo">▸ Put up for bid</button>
+    </div>
+    <div class="card" id="lotCard">
+      <div id="lotBody"><div class="empty">Waiting for the next player to be nominated…</div></div>
+    </div>
+    <div id="turnHint" class="turnhint"></div>
+    <button class="btn-ghost" id="leaveBtn" style="margin-top:4px;">Leave / switch team</button>
+  </div>
+
+  <div class="link">Draft Room · <a id="screenLink" href="/screen.html" target="_blank">open big screen</a></div>
+
+<script>window.NPOOL=[{"n":"Jahmyr Gibbs","pos":"RB","pr":1,"v":57},{"n":"Bijan Robinson","pos":"RB","pr":2,"v":56},{"n":"Puka Nacua","pos":"WR","pr":1,"v":56},{"n":"Ja'Marr Chase","pos":"WR","pr":2,"v":55},{"n":"Jaxon Smith-Njigba","pos":"WR","pr":3,"v":54},{"n":"Christian McCaffrey","pos":"RB","pr":3,"v":53},{"n":"Jonathan Taylor","pos":"RB","pr":4,"v":52},{"n":"Amon-Ra St. Brown","pos":"WR","pr":4,"v":52},{"n":"CeeDee Lamb","pos":"WR","pr":5,"v":51},{"n":"De'Von Achane","pos":"RB","pr":5,"v":50},{"n":"Justin Jefferson","pos":"WR","pr":6,"v":48},{"n":"Jeremiyah Love","pos":"RB","pr":6,"v":46},{"n":"Drake London","pos":"WR","pr":7,"v":45},{"n":"Rashee Rice","pos":"WR","pr":8,"v":43},{"n":"James Cook III","pos":"RB","pr":7,"v":42},{"n":"Trey McBride","pos":"TE","pr":1,"v":40},{"n":"Ashton Jeanty","pos":"RB","pr":8,"v":38},{"n":"Omarion Hampton","pos":"RB","pr":9,"v":37},{"n":"Saquon Barkley","pos":"RB","pr":10,"v":36},{"n":"Derrick Henry","pos":"RB","pr":11,"v":35},{"n":"Josh Jacobs","pos":"RB","pr":12,"v":34},{"n":"Chase Brown","pos":"RB","pr":13,"v":33},{"n":"Breece Hall","pos":"RB","pr":14,"v":32},{"n":"Brock Bowers","pos":"TE","pr":2,"v":32},{"n":"Nico Collins","pos":"WR","pr":9,"v":31},{"n":"Garrett Wilson","pos":"WR","pr":10,"v":30},{"n":"A.J. Brown","pos":"WR","pr":11,"v":30},{"n":"Chris Olave","pos":"WR","pr":12,"v":29},{"n":"George Pickens","pos":"WR","pr":13,"v":28},{"n":"Kenneth Walker III","pos":"RB","pr":15,"v":27},{"n":"Javonte Williams","pos":"RB","pr":16,"v":26},{"n":"Tetairoa McMillan","pos":"WR","pr":14,"v":25},{"n":"Zay Flowers","pos":"WR","pr":15,"v":24},{"n":"DeVonta Smith","pos":"WR","pr":16,"v":23},{"n":"Emeka Egbuka","pos":"WR","pr":17,"v":22},{"n":"Josh Allen","pos":"QB","pr":1,"v":22},{"n":"Kyren Williams","pos":"RB","pr":17,"v":22},{"n":"Travis Etienne Jr.","pos":"RB","pr":18,"v":21},{"n":"Cam Skattebo","pos":"RB","pr":19,"v":21},{"n":"Quinshon Judkins","pos":"RB","pr":20,"v":20},{"n":"Bucky Irving","pos":"RB","pr":21,"v":19},{"n":"Malik Nabers","pos":"WR","pr":18,"v":19},{"n":"Davante Adams","pos":"WR","pr":19,"v":18},{"n":"Ladd McConkey","pos":"WR","pr":20,"v":17},{"n":"Terry McLaurin","pos":"WR","pr":21,"v":17},{"n":"Tee Higgins","pos":"WR","pr":22,"v":15},{"n":"Jaylen Waddle","pos":"WR","pr":23,"v":15},{"n":"Jameson Williams","pos":"WR","pr":24,"v":14},{"n":"Colston Loveland","pos":"TE","pr":3,"v":13},{"n":"Tyler Warren","pos":"TE","pr":4,"v":13},{"n":"Carnell Tate","pos":"WR","pr":25,"v":12},{"n":"Rome Odunze","pos":"WR","pr":26,"v":11},{"n":"Luther Burden III","pos":"WR","pr":27,"v":11},{"n":"DJ Moore","pos":"WR","pr":28,"v":10},{"n":"Jayden Daniels","pos":"QB","pr":2,"v":10},{"n":"Lamar Jackson","pos":"QB","pr":3,"v":10},{"n":"Drake Maye","pos":"QB","pr":4,"v":10},{"n":"Jalen Hurts","pos":"QB","pr":5,"v":9},{"n":"TreVeyon Henderson","pos":"RB","pr":22,"v":9},{"n":"Bhayshul Tuten","pos":"RB","pr":23,"v":9},{"n":"Jadarian Price","pos":"RB","pr":24,"v":8},{"n":"D'Andre Swift","pos":"RB","pr":25,"v":8},{"n":"David Montgomery","pos":"RB","pr":26,"v":8},{"n":"Tony Pollard","pos":"RB","pr":27,"v":7},{"n":"Marvin Harrison Jr.","pos":"WR","pr":29,"v":7},{"n":"Courtland Sutton","pos":"WR","pr":30,"v":7},{"n":"Michael Pittman Jr.","pos":"WR","pr":31,"v":7},{"n":"DK Metcalf","pos":"WR","pr":32,"v":6},{"n":"Alec Pierce","pos":"WR","pr":33,"v":6},{"n":"Jordyn Tyson","pos":"WR","pr":34,"v":6},{"n":"Kyle Pitts Sr.","pos":"TE","pr":5,"v":6},{"n":"Harold Fannin Jr.","pos":"TE","pr":6,"v":6},{"n":"Sam LaPorta","pos":"TE","pr":7,"v":6},{"n":"Joe Burrow","pos":"QB","pr":6,"v":5},{"n":"Jaxson Dart","pos":"QB","pr":7,"v":5},{"n":"Parker Washington","pos":"WR","pr":35,"v":5},{"n":"Christian Watson","pos":"WR","pr":36,"v":5},{"n":"Matthew Golden","pos":"WR","pr":37,"v":4},{"n":"Mike Evans","pos":"WR","pr":38,"v":4},{"n":"Brian Thomas Jr.","pos":"WR","pr":39,"v":4},{"n":"Jakobi Meyers","pos":"WR","pr":40,"v":4},{"n":"Trevor Lawrence","pos":"QB","pr":8,"v":4},{"n":"Dak Prescott","pos":"QB","pr":9,"v":4},{"n":"Bo Nix","pos":"QB","pr":10,"v":4},{"n":"Brock Purdy","pos":"QB","pr":11,"v":4},{"n":"Matthew Stafford","pos":"QB","pr":12,"v":4},{"n":"Caleb Williams","pos":"QB","pr":13,"v":3},{"n":"Wan'Dale Robinson","pos":"WR","pr":41,"v":3},{"n":"Makai Lemon","pos":"WR","pr":42,"v":3},{"n":"Michael Wilson","pos":"WR","pr":43,"v":3},{"n":"Ricky Pearsall","pos":"WR","pr":44,"v":3},{"n":"Jordan Addison","pos":"WR","pr":45,"v":3},{"n":"Justin Herbert","pos":"QB","pr":14,"v":3},{"n":"Patrick Mahomes","pos":"QB","pr":15,"v":3},{"n":"Jaylen Warren","pos":"RB","pr":28,"v":3},{"n":"Rhamondre Stevenson","pos":"RB","pr":29,"v":2},{"n":"Rico Dowdle","pos":"RB","pr":30,"v":2},{"n":"Chuba Hubbard","pos":"RB","pr":31,"v":2},{"n":"Aaron Jones Sr.","pos":"RB","pr":32,"v":2},{"n":"Kenny Gainwell","pos":"RB","pr":33,"v":2},{"n":"George Kittle","pos":"TE","pr":8,"v":2},{"n":"Dallas Goedert","pos":"TE","pr":9,"v":2},{"n":"Travis Kelce","pos":"TE","pr":10,"v":2},{"n":"Jake Ferguson","pos":"TE","pr":11,"v":2},{"n":"Rachaad White","pos":"RB","pr":34,"v":2},{"n":"J.K. Dobbins","pos":"RB","pr":35,"v":2},{"n":"RJ Harvey","pos":"RB","pr":36,"v":2},{"n":"Kyle Monangai","pos":"RB","pr":37,"v":2},{"n":"Mark Andrews","pos":"TE","pr":12,"v":2},{"n":"Tucker Kraft","pos":"TE","pr":13,"v":2},{"n":"T.J. Hockenson","pos":"TE","pr":14,"v":2},{"n":"Khalil Shakir","pos":"WR","pr":46,"v":2},{"n":"Jayden Reed","pos":"WR","pr":47,"v":2},{"n":"Josh Downs","pos":"WR","pr":48,"v":2},{"n":"Jonathon Brooks","pos":"RB","pr":38,"v":2},{"n":"Kenyon Sadiq","pos":"TE","pr":15,"v":2},{"n":"Isaiah Likely","pos":"TE","pr":16,"v":2},{"n":"Dalton Kincaid","pos":"TE","pr":17,"v":2},{"n":"Hunter Henry","pos":"TE","pr":18,"v":2},{"n":"Jacory Croskey-Merritt","pos":"RB","pr":39,"v":2},{"n":"Blake Corum","pos":"RB","pr":40,"v":1},{"n":"Woody Marks","pos":"RB","pr":41,"v":1},{"n":"Jordan Mason","pos":"RB","pr":42,"v":1},{"n":"KC Concepcion","pos":"WR","pr":49,"v":1},{"n":"Chris Godwin Jr.","pos":"WR","pr":50,"v":1},{"n":"Xavier Worthy","pos":"WR","pr":51,"v":1},{"n":"Romeo Doubs","pos":"WR","pr":52,"v":1},{"n":"Quentin Johnston","pos":"WR","pr":53,"v":1},{"n":"Jayden Higgins","pos":"WR","pr":54,"v":1},{"n":"Jerry Jeudy","pos":"WR","pr":55,"v":1},{"n":"Jalen Coker","pos":"WR","pr":56,"v":1},{"n":"Rashid Shaheed","pos":"WR","pr":57,"v":1},{"n":"Kyler Murray","pos":"QB","pr":16,"v":1},{"n":"Tyler Shough","pos":"QB","pr":17,"v":1},{"n":"Daniel Jones","pos":"QB","pr":18,"v":1},{"n":"Jared Goff","pos":"QB","pr":19,"v":1},{"n":"Zach Charbonnet","pos":"RB","pr":43,"v":1},{"n":"Alvin Kamara","pos":"RB","pr":44,"v":1},{"n":"Isiah Pacheco","pos":"RB","pr":45,"v":1},{"n":"Chris Rodriguez Jr.","pos":"RB","pr":46,"v":1},{"n":"Braelon Allen","pos":"RB","pr":47,"v":1},{"n":"Tank Bigsby","pos":"RB","pr":48,"v":1},{"n":"Jalen McMillan","pos":"WR","pr":58,"v":1},{"n":"Calvin Ridley","pos":"WR","pr":59,"v":1},{"n":"Denzel Boston","pos":"WR","pr":60,"v":1},{"n":"Travis Hunter","pos":"WR","pr":61,"v":1},{"n":"Germie Bernard","pos":"WR","pr":62,"v":1},{"n":"Antonio Williams","pos":"WR","pr":63,"v":1},{"n":"Baker Mayfield","pos":"QB","pr":20,"v":1},{"n":"Malik Willis","pos":"QB","pr":21,"v":1},{"n":"Adonai Mitchell","pos":"WR","pr":64,"v":1},{"n":"Omar Cooper Jr.","pos":"WR","pr":65,"v":1},{"n":"Tre Tucker","pos":"WR","pr":66,"v":1},{"n":"Mike Washington Jr.","pos":"RB","pr":49,"v":1},{"n":"Ray Davis","pos":"RB","pr":50,"v":1},{"n":"Tyrone Tracy Jr.","pos":"RB","pr":51,"v":1},{"n":"Brian Robinson Jr.","pos":"RB","pr":52,"v":1},{"n":"Tyjae Spears","pos":"RB","pr":53,"v":1},{"n":"Terrance Ferguson","pos":"TE","pr":19,"v":1},{"n":"Juwan Johnson","pos":"TE","pr":20,"v":1},{"n":"Jalen Nailor","pos":"WR","pr":67,"v":0},{"n":"Rashod Bateman","pos":"WR","pr":68,"v":0},{"n":"Jauan Jennings","pos":"WR","pr":69,"v":0},{"n":"Jaylin Noel","pos":"WR","pr":70,"v":0},{"n":"Darnell Mooney","pos":"WR","pr":71,"v":0},{"n":"Tyler Allgeier","pos":"RB","pr":54,"v":0},{"n":"James Conner","pos":"RB","pr":55,"v":0},{"n":"Keaton Mitchell","pos":"RB","pr":56,"v":0},{"n":"Justice Hill","pos":"RB","pr":57,"v":0},{"n":"Brenton Strange","pos":"TE","pr":21,"v":0},{"n":"Jordan James","pos":"RB","pr":58,"v":0},{"n":"Kaelon Black","pos":"RB","pr":59,"v":0},{"n":"Chris Bell","pos":"WR","pr":72,"v":0},{"n":"Jordan Love","pos":"QB","pr":22,"v":0},{"n":"Cam Ward","pos":"QB","pr":23,"v":0},{"n":"C.J. Stroud","pos":"QB","pr":24,"v":0},{"n":"Jack Bech","pos":"WR","pr":73,"v":0},{"n":"Deebo Samuel Sr.","pos":"WR","pr":74,"v":0},{"n":"Stefon Diggs","pos":"WR","pr":75,"v":0},{"n":"Tre Harris","pos":"WR","pr":76,"v":0},{"n":"Isaac TeSlaa","pos":"WR","pr":77,"v":0},{"n":"Pat Freiermuth","pos":"TE","pr":22,"v":0},{"n":"Dalton Schultz","pos":"TE","pr":23,"v":0},{"n":"Ryan Flournoy","pos":"WR","pr":78,"v":0},{"n":"Brandon Aiyuk","pos":"WR","pr":79,"v":0},{"n":"Cooper Kupp","pos":"WR","pr":80,"v":0},{"n":"Tank Dell","pos":"WR","pr":81,"v":0},{"n":"Kaytron Allen","pos":"RB","pr":60,"v":0},{"n":"Nicholas Singleton","pos":"RB","pr":61,"v":0},{"n":"Demond Claiborne","pos":"RB","pr":62,"v":0},{"n":"Gunnar Helm","pos":"TE","pr":24,"v":0},{"n":"Oronde Gadsden","pos":"TE","pr":25,"v":0},{"n":"Chig Okonkwo","pos":"TE","pr":26,"v":0},{"n":"Sam Darnold","pos":"QB","pr":25,"v":0},{"n":"Bryce Young","pos":"QB","pr":26,"v":0},{"n":"Fernando Mendoza","pos":"QB","pr":27,"v":0},{"n":"Jonah Coleman","pos":"RB","pr":63,"v":0},{"n":"Seth McGowan","pos":"RB","pr":64,"v":0},{"n":"Emmett Johnson","pos":"RB","pr":65,"v":0},{"n":"Zachariah Branch","pos":"WR","pr":82,"v":0},{"n":"Dylan Sampson","pos":"RB","pr":66,"v":0},{"n":"Samaje Perine","pos":"RB","pr":67,"v":0},{"n":"Caleb Douglas","pos":"WR","pr":83,"v":0},{"n":"Jalen Tolbert","pos":"WR","pr":84,"v":0},{"n":"Malik Washington","pos":"WR","pr":85,"v":0},{"n":"Christian Kirk","pos":"WR","pr":86,"v":0},{"n":"Savion Williams","pos":"WR","pr":87,"v":0},{"n":"Chris Brazzell II","pos":"WR","pr":88,"v":0},{"n":"Tyreek Hill","pos":"WR","pr":89,"v":0},{"n":"De'Zhaun Stribling","pos":"WR","pr":90,"v":0},{"n":"LeQuint Allen","pos":"RB","pr":68,"v":0},{"n":"Jaylen Wright","pos":"RB","pr":69,"v":0},{"n":"Ollie Gordon II","pos":"RB","pr":70,"v":0},{"n":"Kimani Vidal","pos":"RB","pr":71,"v":0},{"n":"Adam Randall","pos":"RB","pr":72,"v":0},{"n":"MarShawn Lloyd","pos":"RB","pr":73,"v":0},{"n":"Emari Demercado","pos":"RB","pr":74,"v":0},{"n":"Jaydon Blue","pos":"RB","pr":75,"v":0},{"n":"Trey Benson","pos":"RB","pr":76,"v":0},{"n":"Kaleb Johnson","pos":"RB","pr":77,"v":0},{"n":"Ty Johnson","pos":"RB","pr":78,"v":0},{"n":"Kyle Juszczyk","pos":"RB","pr":79,"v":0},{"n":"Chris Brooks","pos":"RB","pr":80,"v":0},{"n":"Xavier Legette","pos":"WR","pr":91,"v":0},{"n":"Pat Bryant","pos":"WR","pr":92,"v":0},{"n":"AJ Barner","pos":"TE","pr":27,"v":0},{"n":"Greg Dulcich","pos":"TE","pr":28,"v":0},{"n":"Cade Otton","pos":"TE","pr":29,"v":0},{"n":"Tory Horton","pos":"WR","pr":93,"v":0},{"n":"Ja'Kobi Lane","pos":"WR","pr":94,"v":0},{"n":"Ted Hurst","pos":"WR","pr":95,"v":0},{"n":"Keon Coleman","pos":"WR","pr":96,"v":0},{"n":"George Holani","pos":"RB","pr":81,"v":0},{"n":"Isaiah Davis","pos":"RB","pr":82,"v":0},{"n":"Geno Smith","pos":"QB","pr":28,"v":0},{"n":"Aaron Rodgers","pos":"QB","pr":29,"v":0},{"n":"Deshaun Watson","pos":"QB","pr":30,"v":0},{"n":"Jacoby Brissett","pos":"QB","pr":31,"v":0},{"n":"Elijah Sarratt","pos":"WR","pr":97,"v":0},{"n":"Dontayvion Wicks","pos":"WR","pr":98,"v":0},{"n":"Kayshon Boutte","pos":"WR","pr":99,"v":0},{"n":"Nick Westbrook-Ikhine","pos":"WR","pr":100,"v":0},{"n":"Darius Slayton","pos":"WR","pr":101,"v":0},{"n":"DJ Giddens","pos":"RB","pr":83,"v":0},{"n":"Malik Davis","pos":"RB","pr":84,"v":0},{"n":"Sean Tucker","pos":"RB","pr":85,"v":0},{"n":"Trevor Etienne","pos":"RB","pr":86,"v":0},{"n":"Emanuel Wilson","pos":"RB","pr":87,"v":0},{"n":"Will Shipley","pos":"RB","pr":88,"v":0},{"n":"Devin Singletary","pos":"RB","pr":89,"v":0},{"n":"Hunter Luepke","pos":"RB","pr":90,"v":0},{"n":"Dyami Brown","pos":"WR","pr":102,"v":0},{"n":"Mike Gesicki","pos":"TE","pr":30,"v":0},{"n":"Evan Engram","pos":"TE","pr":31,"v":0},{"n":"David Njoku","pos":"TE","pr":32,"v":0},{"n":"Michael Mayer","pos":"TE","pr":33,"v":0},{"n":"Jake Tonges","pos":"TE","pr":34,"v":0},{"n":"Jahan Dotson","pos":"WR","pr":103,"v":0},{"n":"Andrei Iosivas","pos":"WR","pr":104,"v":0},{"n":"Tua Tagovailoa","pos":"QB","pr":32,"v":0}];</script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const api = (type, body={}) => fetch('/api/action', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({type, token:TOKEN, ...body})}).then(r=>r.json());
+
+// stable per-phone identity
+let TOKEN = localStorage.getItem('draftToken');
+if(!TOKEN){ TOKEN = 'ph_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('draftToken', TOKEN); }
+let MY_TEAM = localStorage.getItem('draftTeam'); // teamId string or null
+let MY_NAME = localStorage.getItem('draftName') || '';
+
+let S = null, lastRev = -1, wasHigh = false, tick = null;
+
+async function poll(){
+  try{
+    const r = await fetch('/api/state?since='+lastRev).then(r=>r.json());
+    if(r.unchanged){ return; }
+    if(!r.exists){ $('statusline').textContent='no active draft yet — ask the commissioner to start'; render(); return; }
+    S = r.state; lastRev = S.rev;
+    render();
+  }catch(e){ $('statusline').textContent='reconnecting…'; }
+}
+
+function myTeam(){ return (MY_TEAM!=null && S) ? S.teams[+MY_TEAM] : null; }
+
+function render(){
+  if(!S){ return; }
+  $('statusline').textContent = S.phase==='live' ? '● live auction' : (S.phase==='paused' ? '⏸ paused' : '○ lobby · waiting to start');
+  // reconcile my claim: if my team is claimed by someone else, drop me
+  const mt = myTeam();
+  if(mt && mt.claimedBy && mt.claimedBy !== TOKEN){ MY_TEAM=null; localStorage.removeItem('draftTeam'); }
+
+  if(MY_TEAM==null){ showJoin(); } else { showPlay(); }
+}
+
+function showJoin(){
+  $('joinCard').style.display='';
+  $('playCard').style.display='none';
+  $('joinName').value = MY_NAME;
+  const g = $('teamGrid'); g.innerHTML='';
+  S.teams.forEach(t=>{
+    const taken = t.claimedBy && t.claimedBy!==TOKEN;
+    const d = document.createElement('div');
+    d.className='teamchip'+(taken?' taken':'');
+    d.innerHTML = t.name + (t.claimName?('<small>'+esc(t.claimName)+'</small>'):(taken?'<small>taken</small>':''));
+    if(!taken) d.onclick = ()=>claim(t.id);
+    g.appendChild(d);
+  });
+}
+
+async function claim(teamId){
+  const name = $('joinName').value.trim() || 'Player';
+  MY_NAME = name; localStorage.setItem('draftName', name);
+  const r = await api('claim', {teamId, name});
+  if(r.error){ flash(r.error, true); return; }
+  MY_TEAM = String(teamId); localStorage.setItem('draftTeam', MY_TEAM);
+  lastRev=-1; await poll();
+}
+
+function showPlay(){
+  $('joinCard').style.display='none';
+  $('playCard').style.display='';
+  const t = myTeam();
+  $('myInfo').innerHTML = '<span>'+esc(t.claimName||t.name)+'</span><span>Budget <b>$'+t.budgetLeft+'</b> · Max <b>$'+t.maxBid+'</b> · Spots <b>'+t.spotsLeft+'</b></span>';
+  renderNominate();
+  renderLot();
+}
+
+// whose turn is it to nominate (mirror of server snake logic, for display)
+function snakeIdx(ptr){ const n=S.teams.length; const round=Math.floor(ptr/n), pos=ptr%n; return (round%2===0)?pos:(n-1-pos); }
+function nomTeamId(){
+  let p=S.nomPtr||0, guard=0;
+  while(guard++<S.teams.length*4){ const idx=snakeIdx(p); if(S.teams[idx] && S.teams[idx].players.length<S.totalSpots) return idx; p++; }
+  return snakeIdx(S.nomPtr||0);
+}
+function renderNominate(){
+  const nomCard=$('nomCard'), hint=$('turnHint');
+  const lotOpen = S.lot && S.lot.status==='open';
+  const myTurn = (nomTeamId()===+MY_TEAM);
+  if(!lotOpen && myTurn && S.phase!=='done'){
+    nomCard.style.display=''; hint.textContent='';
+  } else {
+    nomCard.style.display='none';
+    if(!lotOpen && S.phase!=='done'){
+      const nt=S.teams[nomTeamId()];
+      hint.textContent = nt ? ('on the clock: '+(nt.claimName||nt.name)+' is nominating…') : '';
+    } else hint.textContent='';
+  }
+}
+
+// compact search pool (top values) — enough to search; custom names always allowed
+const NPOOL = (window.NPOOL||[]);
+function nomSearch(q){
+  q=q.trim().toLowerCase();
+  const sug=$('nomSug');
+  if(!q){ sug.innerHTML=''; return; }
+  const taken={}; S.log.forEach(e=>taken[e.name.toLowerCase()]=1);
+  const hits = NPOOL.filter(p=>p.n.toLowerCase().includes(q) && !taken[p.n.toLowerCase()]).slice(0,6);
+  sug.innerHTML = hits.map(p=>'<div class="s" data-n="'+esc(p.n)+'" data-pos="'+p.pos+'" data-v="'+p.v+'"><span><span class="r">'+p.pos+p.pr+'</span> '+esc(p.n)+'</span><span class="v">$'+p.v+'</span></div>').join('')
+    + '<div class="s custom" data-n="'+esc($('nomName').value.trim())+'" data-pos="'+$('nomPos').value+'" data-v="0"><span>'+esc($('nomName').value.trim())+'</span><span class="v">custom</span></div>';
+  sug.querySelectorAll('.s').forEach(el=>el.onclick=()=>{
+    $('nomName').value=el.dataset.n; if(el.dataset.pos)$('nomPos').value=el.dataset.pos;
+    sug.innerHTML='';
+  });
+}
+async function doNominate(){
+  const name=$('nomName').value.trim(); if(!name){ flash('type a player name', true); return; }
+  const pos=$('nomPos').value; const bid=Math.max(1, parseInt($('nomBid').value,10)||1);
+  const r = await api('nominate', {name, pos, proj:0, bid});
+  if(r.error){ flash(r.error, true); return; }
+  $('nomName').value=''; $('nomSug').innerHTML=''; $('nomBid').value=1;
+  lastRev=-1; poll();
+}
+
+function renderLot(){
+  const lot = S.lot;
+  const body = $('lotBody');
+  const banner = $('bannerSlot');
+  banner.innerHTML='';
+  if(!lot || lot.status!=='open'){
+    if(lot && lot.status==='sold'){
+      body.innerHTML = '<div class="empty">SOLD — '+esc(lot.name)+' → '+esc(S.teams[lot.soldTo].name)+' for $'+lot.soldPrice+'<br><br>waiting for next nomination…</div>';
+    } else {
+      body.innerHTML = '<div class="empty">Waiting for the next player to be nominated…</div>';
+    }
+    wasHigh=false;
+    stopTick();
+    return;
+  }
+  const t = myTeam();
+  const iAmHigh = lot.bidder === +MY_TEAM;
+  if(iAmHigh){ banner.innerHTML='<div class="high-banner">✓ You\'re the high bidder</div>'; wasHigh=true; }
+  else if(wasHigh && lot.bidder!=null){ banner.innerHTML='<div class="high-banner outbid-banner">⚠ You\'ve been outbid!</div>'; }
+
+  const need = lot.bid>0 ? lot.bid + S.cfg.incr : S.cfg.incr;
+  const canAfford = need <= t.maxBid;
+  const quick = [need, need+2, need+5].filter(a=>a<=t.maxBid);
+  body.innerHTML =
+    '<div class="lot-pos pos-'+lot.pos+'">'+lot.pos+(lot.proj?(' · est $'+lot.proj):'')+'</div>'+
+    '<div class="lot-name">'+esc(lot.name)+'</div>'+
+    '<div class="bidnow"><span class="amt">$'+lot.bid+'</span><span class="by">'+(lot.bidderName?('high · '+esc(lot.bidderName)):'no bids yet')+'</span></div>'+
+    '<div class="clock" id="clk"></div>'+
+    '<div class="clockbar"><span id="clkbar"></span></div>'+
+    (iAmHigh
+      ? '<div class="empty" style="padding:10px">You hold the top bid — sit tight.</div>'
+      : (canAfford
+        ? '<div class="bidrow" id="quickRow">'+quick.map(a=>'<button class="quickbid" data-amt="'+a+'">$'+a+'</button>').join('')+'</div>'+
+          '<input id="customBid" type="number" inputmode="numeric" placeholder="custom amount (max $'+t.maxBid+')" min="'+need+'" max="'+t.maxBid+'">'+
+          '<button class="btn-primary" id="bidBtn">Place bid</button>'
+        : '<div class="empty" style="color:var(--coral)">You can\'t cover the next bid of $'+need+' (your max is $'+t.maxBid+').</div>'));
+
+  if(!iAmHigh && canAfford){
+    document.querySelectorAll('#quickRow .quickbid').forEach(b=> b.onclick=()=>placeBid(+b.dataset.amt));
+    $('bidBtn').onclick = ()=>{ const v=parseInt($('customBid').value,10); if(v) placeBid(v); };
+  }
+  startTick();
+}
+
+async function placeBid(amt){
+  const r = await api('bid', {teamId:+MY_TEAM, amt});
+  if(r.error){ flash(r.error, true); }
+  else { flash('bid placed: $'+amt, false); lastRev=-1; poll(); }
+}
+
+// local countdown to lot.endsAt (server-authoritative timestamp)
+function startTick(){ stopTick(); tick = setInterval(paintClock, 200); paintClock(); }
+function stopTick(){ if(tick){ clearInterval(tick); tick=null; } }
+function paintClock(){
+  const lot = S && S.lot;
+  const clk = $('clk'), bar = $('clkbar');
+  if(!lot || lot.status!=='open' || !clk){ stopTick(); return; }
+  const paused = S.phase==='paused';
+  let left = paused ? (lot._frozenLeft||0) : Math.max(0, lot.endsAt - Date.now());
+  const secs = (left/1000);
+  const total = S.cfg.timerSec*1000;
+  const pct = Math.max(0, Math.min(100, left/total*100));
+  const cls = secs<=3 ? 'crit' : (secs<=6 ? 'warn':'');
+  clk.className='clock '+cls;
+  clk.textContent = paused ? '⏸ paused' : (secs>0 ? ('⏱ '+secs.toFixed(1)+'s') : 'going once…');
+  bar.className = cls; bar.style.width = pct+'%';
+}
+
+async function leave(){
+  if(MY_TEAM!=null){ await api('release', {teamId:+MY_TEAM}); }
+  MY_TEAM=null; localStorage.removeItem('draftTeam'); lastRev=-1; poll();
+}
+$('leaveBtn').onclick = leave;
+$('nomName').addEventListener('input', function(){ nomSearch(this.value); });
+$('nomPos').addEventListener('change', function(){ if($('nomName').value.trim()) nomSearch($('nomName').value); });
+$('nomGo').addEventListener('click', doNominate);
+
+let msgTimer=null;
+function flash(text, isErr){
+  const m=$('msg'); m.textContent=text; m.className='msg '+(isErr?'err':'ok');
+  clearTimeout(msgTimer); msgTimer=setTimeout(()=>{ m.className='msg'; }, 2600);
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+poll();
+setInterval(poll, 1000);
+</script>
+</body>
+</html>
